@@ -148,11 +148,17 @@ const transport = (cargo: unknown[], tile: unknown = 'sea') => {
     ship: stub(NavalTransport, {
       tile: () => tile,
       hasCargo: () => cargo.length > 0,
-      cargo: () => cargo,
-      unload: (unit: unknown) => unloaded.push(unit),
+      cargo: () => [...cargo],
+      unload: (unit: unknown) => {
+        unloaded.push(unit);
+        cargo.splice(cargo.indexOf(unit), 1);
+      },
       hasCapacity: () => true,
       canStow: () => true,
-      stow: (unit: unknown) => stowed.push(unit),
+      stow: (unit: unknown) => {
+        stowed.push(unit);
+        cargo.push(unit);
+      },
     }),
   };
 };
@@ -204,7 +210,11 @@ describe('movedRules', (): void => {
   });
 
   it('takes on the units sleeping in its own port as it leaves (civ-clone/web-renderer#1937)', (): void => {
-    const sleeper = stub(Land, { busy: () => new Sleeping() }),
+    const moves: unknown[] = [],
+      sleeper = stub(Land, {
+        busy: () => new Sleeping(),
+        action: (action: unknown) => moves.push(action),
+      }),
       awake = stub(Land, {}),
       leaving = transport([], 'sea');
 
@@ -213,6 +223,8 @@ describe('movedRules', (): void => {
       unitsOn: [sleeper, awake],
     }).moved(leaving.ship, new Move('port', 'sea'));
     expect(leaving.stowed).to.deep.equal([sleeper]);
+    // Taken along on the move just made, once.
+    expect(moves).to.length(1);
 
     const atSea = transport([], 'sea');
 
