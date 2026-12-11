@@ -62,7 +62,7 @@
     ["civ1-unit:unit/moved/emit", "Moved", 2000, 0],
     ["civ1-unit:unit/moved/apply-visibility", "Moved", 2000, 0],
     ["civ1-unit:unit/moved/end-moves-when-exhausted", "Moved", 2000, 1],
-    ["civ1-unit:unit/moved/move-cargo", "Moved", 2000, 3],
+    ["civ1-unit:unit/moved/move-cargo", "Moved", 2000, 2],
     ["civ1-unit:unit/moved/collect-aircraft", "Moved", 2000, 4],
     ["civ1-unit:unit/moved/collect-sleeping", "Moved", 2000, 4],
     ["civ1-unit:unit/moved/disembark", "Moved", 2000, 1],

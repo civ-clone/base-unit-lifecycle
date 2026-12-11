@@ -24,7 +24,8 @@ import treatyPartner from '../lib/treatyPartner';
 
 // civ1-unit 0.1.40's own rules (835709d), dumped from its compiled `getRules`: id, rule type, priority and how many
 //  criteria each has, in order. The assemblers with civ1-unit's prefix and options must give exactly these, so that
-//  civ1-unit can adopt them later without a single rule moving (R2b).
+//  civ1-unit can adopt them later without a single rule moving (R2b). Since then `moved/move-cargo` has lost its
+//  `hasCargo` criterion in both (civ-clone/civ1-unit#88, civ-clone/web-renderer#1937).
 const civ1: Record<string, [string, string, number, number][]> = JSON.parse(
   fs.readFileSync(
     path.join(process.cwd(), 'tests/fixtures/civ1-unit-rules.json'),
