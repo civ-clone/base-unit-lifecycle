@@ -86,7 +86,7 @@ const stub = (Type: Function, props: Stub): any =>
   });
 
 const setUp = ({
-  cityOwner = null as Player | null,
+  cityOwner = null as Player | null | ((tile: unknown) => Player | null),
   unitsOn = [] as unknown[],
   aboard = new Map<unknown, unknown>(),
   interactionRegistry = new InteractionRegistry(),
@@ -99,7 +99,12 @@ const setUp = ({
       'game',
       {
         cityRegistry: {
-          getByTile: () => (cityOwner ? { player: () => cityOwner } : null),
+          getByTile: (tile: unknown) => {
+            const owner =
+              typeof cityOwner === 'function' ? cityOwner(tile) : cityOwner;
+
+            return owner ? { player: () => owner } : null;
+          },
         } as never,
         engine: { emit() {} } as never,
         interactionRegistry,
@@ -191,11 +196,31 @@ describe('movedRules', (): void => {
 
     const inPort = transport([], 'here');
 
-    setUp({ cityOwner: me, unitsOn: [aircraft, sleeper, awake] }).moved(
-      inPort.ship,
-      new Move('there', 'here')
-    );
+    setUp({
+      cityOwner: (tile: unknown) => (tile === 'here' ? me : null),
+      unitsOn: [aircraft, sleeper, awake],
+    }).moved(inPort.ship, new Move('there', 'here'));
     expect(inPort.stowed).to.deep.equal([sleeper]);
+  });
+
+  it('takes on the units sleeping in its own port as it leaves (civ-clone/web-renderer#1937)', (): void => {
+    const sleeper = stub(Land, { busy: () => new Sleeping() }),
+      awake = stub(Land, {}),
+      leaving = transport([], 'sea');
+
+    setUp({
+      cityOwner: (tile: unknown) => (tile === 'port' ? me : null),
+      unitsOn: [sleeper, awake],
+    }).moved(leaving.ship, new Move('port', 'sea'));
+    expect(leaving.stowed).to.deep.equal([sleeper]);
+
+    const atSea = transport([], 'sea');
+
+    setUp({ unitsOn: [sleeper, awake] }).moved(
+      atSea.ship,
+      new Move('open sea', 'sea')
+    );
+    expect(atSea.stowed).to.deep.equal([]);
   });
 
   it('unloads a disembarking unit and forgets its manifest, and a unit that moves off its transport', (): void => {
