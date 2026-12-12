@@ -246,6 +246,23 @@ describe('impassable', (): void => {
     expect(toPartnersLand(() => null)(unit, land)).to.false;
     expect(asked).to.eql([[unit, land]]);
     expect(impassable()).to.true;
+
+    // From territory the same partner holds, the step is open: a unit already inside can find its way out. From land
+    //  another holds, or from the partner's land nobody holds (a game without borders), it isn't.
+    const inside = { isLand: () => true } as any,
+      outside = { isLand: () => true } as any,
+      worked = { isLand: () => true } as any,
+      other = {} as any,
+      holders = (t: unknown) =>
+        t === inside ? partner : t === outside ? other : null;
+
+    expect(toPartnersLand(() => partner, holders)(unit, land, inside)).to.false;
+    expect(toPartnersLand(() => partner, holders)(unit, land, outside)).to.true;
+    expect(toPartnersLand(() => partner, holders)(unit, land, worked)).to.true;
+    expect(toPartnersLand(() => partner, holders)(unit, land, sea)).to.true;
+    // A step from an unknown square is asked with `from` as `to`: held or not, it isn't a way out.
+    expect(toPartnersLand(() => partner, holders)(unit, inside, inside)).to
+      .true;
   });
 });
 

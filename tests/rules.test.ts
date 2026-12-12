@@ -528,6 +528,50 @@ describe('treatyPartner', (): void => {
     expect(partnerOf(road)(unit(false), tile)).to.null;
     expect(partnerOf(road)(unit(true, Air), tile)).to.null;
   });
+
+  it("is the partner holding a tile as territory, improved, worked or not, and the old model's where nobody holds it", (): void => {
+    const me = { name: 'me' },
+      them = { name: 'them' },
+      worker = { name: 'worker' },
+      unit = (fights: boolean, domain: typeof Unit = Land) =>
+        Object.assign(Object.create(domain.prototype), {
+          hasTrait: (): boolean => !fights,
+          player: () => me,
+        }),
+      held = {} as Tile,
+      free = {} as Tile,
+      road = Object.create(Road.prototype),
+      partnerOf = (
+        holder: object | null,
+        improvement: TileImprovement | null,
+        atPeace = true
+      ) =>
+        treatyPartner([Road], {
+          holderOf: (tile: Tile) => (tile === held ? (holder as never) : null),
+          interactionRegistry: {
+            getByPlayers: () => [
+              Object.assign(Object.create(Peace.prototype), {
+                active: (): boolean => atPeace,
+              }),
+            ],
+          } as never,
+          tileImprovementRegistry: {
+            getByTile: () => (improvement ? [improvement] : []),
+          } as never,
+          workedTileRegistry: {
+            getByTile: () => ({ city: () => ({ player: () => worker }) }),
+          } as never,
+        });
+
+    // Held: the holder's, with no improvement, whoever works it.
+    expect(partnerOf(them, null)(unit(true), held)).to.equal(them);
+    expect(partnerOf(them, null, false)(unit(true), held)).to.null;
+    expect(partnerOf(me, road)(unit(true), held)).to.null;
+    expect(partnerOf(them, null)(unit(false), held)).to.null;
+    // Not held: whoever works it, improved, as before.
+    expect(partnerOf(them, road)(unit(true), free)).to.equal(worker);
+    expect(partnerOf(them, null)(unit(true), free)).to.null;
+  });
 });
 
 describe('diplomatRules', (): void => {
