@@ -260,6 +260,9 @@ describe('impassable', (): void => {
     expect(toPartnersLand(() => partner, holders)(unit, land, outside)).to.true;
     expect(toPartnersLand(() => partner, holders)(unit, land, worked)).to.true;
     expect(toPartnersLand(() => partner, holders)(unit, land, sea)).to.true;
+    // A step from an unknown square is asked with `from` as `to`: held or not, it isn't a way out.
+    expect(toPartnersLand(() => partner, holders)(unit, inside, inside)).to
+      .true;
   });
 });
 

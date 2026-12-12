@@ -23,8 +23,11 @@ export const toPartnersLand =
   (unit: Unit, to: Tile, from?: Tile): boolean => {
     const partner = partnerOf(unit, to);
 
+    // A path finder asks with `from` as `to` for a step from a square the player doesn't know: that isn't a departure
+    //  from the partner's land, so it doesn't open the way.
     return (
-      partner !== null && (from === undefined || holderOf(from) !== partner)
+      partner !== null &&
+      (from === undefined || from === to || holderOf(from) !== partner)
     );
   };
 
