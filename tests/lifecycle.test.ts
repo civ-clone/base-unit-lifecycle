@@ -246,6 +246,18 @@ describe('impassable', (): void => {
     expect(toPartnersLand(() => null)(unit, land)).to.false;
     expect(asked).to.eql([[unit, land]]);
     expect(impassable()).to.true;
+
+    // From the same partner's land, the step is open: a unit already inside can find its way out. From another's, or
+    //  from nobody's, it isn't.
+    const inside = { isLand: () => true } as any,
+      outside = { isLand: () => true } as any,
+      other = {} as any,
+      landOf = (u: unknown, t: unknown) =>
+        t === land || t === inside ? partner : t === outside ? other : null;
+
+    expect(toPartnersLand(landOf)(unit, land, inside)).to.false;
+    expect(toPartnersLand(landOf)(unit, land, outside)).to.true;
+    expect(toPartnersLand(landOf)(unit, land, sea)).to.true;
   });
 });
 

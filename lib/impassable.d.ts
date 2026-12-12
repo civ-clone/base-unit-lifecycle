@@ -4,5 +4,5 @@ import Unit from '@civ-clone/core-unit/Unit';
 export declare const fromLand: (unit: Unit, to: Tile, from: Tile) => boolean;
 export declare const toPartnersLand: (
   partnerOf: PartnerOf
-) => (unit: Unit, to: Tile) => boolean;
+) => (unit: Unit, to: Tile, from?: Tile) => boolean;
 export declare const impassable: () => boolean;

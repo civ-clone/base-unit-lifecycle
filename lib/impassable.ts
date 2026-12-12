@@ -9,11 +9,19 @@ import Unit from '@civ-clone/core-unit/Unit';
 export const fromLand = (unit: Unit, to: Tile, from: Tile): boolean =>
   from.isLand();
 
-// `to` is a treaty partner's land: `partnerOf` is the ruleset's territory model.
+// `to` is a treaty partner's land, and `from` isn't the same partner's: `partnerOf` is the ruleset's territory model. A
+//  unit already on a partner's land (there when peace was made, or a border grew over it) can find its way about and
+//  out, as `partnerCriteria`'s moves allow.
 export const toPartnersLand =
   (partnerOf: PartnerOf) =>
-  (unit: Unit, to: Tile): boolean =>
-    partnerOf(unit, to) !== null;
+  (unit: Unit, to: Tile, from?: Tile): boolean => {
+    const partner = partnerOf(unit, to);
+
+    return (
+      partner !== null &&
+      (from === undefined || partnerOf(unit, from) !== partner)
+    );
+  };
 
 // The tile is impassable.
 export const impassable = (): boolean => true;

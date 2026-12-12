@@ -11,6 +11,7 @@ import {
   instance as workedTileRegistryInstance,
 } from '@civ-clone/core-city/WorkedTileRegistry';
 import Land from '@civ-clone/base-unit-type-land/Land';
+import { holderOf as territoryHolderOf } from '@civ-clone/core-territory/TileOwner';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Player from '@civ-clone/core-player/Player';
@@ -20,20 +21,26 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { isA } from '@civ-clone/core-unit/traits';
 
 export interface TreatyPartnerDependencies {
+  // Who holds a tile as territory, `null` where nobody does (core-territory's `holderOf`).
+  holderOf?: (tile: Tile) => Player | null;
   interactionRegistry?: InteractionRegistry;
   tileImprovementRegistry?: TileImprovementRegistry;
   workedTileRegistry?: WorkedTileRegistry;
 }
 
 /**
- * Whose land a tile is, among a unit's treaty partners, or `null`: a tile that one of the partner's cities is working
- * and that has one of `improvements` on it, for a land unit that isn't a `NonCombatant`. Moving onto or pillaging such
- * a tile breaks the treaty. A tile counts as land while it's worked (Civ1's territory model, simplified).
+ * Whose land a tile is, among a unit's treaty partners, or `null`, for a land unit that isn't a `NonCombatant`. Moving
+ * onto or pillaging such a tile breaks the treaty.
+ *
+ * A tile held as territory (core-territory, in a game with borders) is its holder's land, improved or not. Any other
+ * is land while one of the partner's cities works it and it has one of `improvements` on it (Civ1's territory model,
+ * simplified), so a game without territory plays as it always has.
  */
 export const treatyPartner =
   (
     improvements: (typeof TileImprovement)[],
     {
+      holderOf = territoryHolderOf,
       interactionRegistry = interactionRegistryInstance,
       tileImprovementRegistry = tileImprovementRegistryInstance,
       workedTileRegistry = workedTileRegistryInstance,
@@ -44,13 +51,14 @@ export const treatyPartner =
       return null;
     }
 
-    const workedTile = workedTileRegistry.getByTile(tile);
+    const holder = holderOf(tile),
+      workedTile = holder === null ? workedTileRegistry.getByTile(tile) : null;
 
-    if (workedTile === null) {
+    if (holder === null && workedTile === null) {
       return null;
     }
 
-    const partner = workedTile.city().player();
+    const partner = holder ?? workedTile!.city().player();
 
     if (
       partner === unit.player() ||
@@ -60,14 +68,15 @@ export const treatyPartner =
           (interaction): interaction is Peace =>
             interaction instanceof Peace && interaction.active()
         ) ||
-      !tileImprovementRegistry
-        .getByTile(tile)
-        .some((improvement: TileImprovement): boolean =>
-          improvements.some(
-            (Improvement: typeof TileImprovement): boolean =>
-              improvement instanceof Improvement
-          )
-        )
+      (holder === null &&
+        !tileImprovementRegistry
+          .getByTile(tile)
+          .some((improvement: TileImprovement): boolean =>
+            improvements.some(
+              (Improvement: typeof TileImprovement): boolean =>
+                improvement instanceof Improvement
+            )
+          ))
     ) {
       return null;
     }
