@@ -11,6 +11,13 @@ import Unit from '@civ-clone/core-unit/Unit';
 export const fromLand = (unit: Unit, to: Tile, from: Tile): boolean =>
   from.isLand();
 
+// The step can trespass: one that starts on land, or one onto territory someone holds (core-territory), from sea or off a
+//  ship as well.
+export const canTrespass =
+  (holderOf: (tile: Tile) => Player | null = territoryHolderOf) =>
+  (unit: Unit, to: Tile, from: Tile): boolean =>
+    from.isLand() || holderOf(to) !== null;
+
 // `to` is a treaty partner's land: `partnerOf` is the ruleset's territory model. Where the step starts on territory
 //  that partner holds (core-territory: a unit there when peace was made, or a border grew over it), it isn't, so the
 //  unit can find its way about and out, as `partnerCriteria`'s moves allow. Only held territory: without borders,

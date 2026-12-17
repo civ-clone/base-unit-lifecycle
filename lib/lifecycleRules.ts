@@ -74,7 +74,7 @@ import {
   notInCity,
   notSpared,
 } from './defeated';
-import { fromLand, impassable, toPartnersLand } from './impassable';
+import { canTrespass, impassable, toPartnersLand } from './impassable';
 import {
   hasMovesFor,
   shortOfMovesFor,
@@ -306,7 +306,7 @@ export const lifecycleRules = (
             new Impassable(
               // Routes go round a treaty partner's land, so following one never breaks a treaty by accident.
               id('impassable/treaty-partners-land'),
-              new Criterion(fromLand),
+              new Criterion(canTrespass()),
               new Criterion(toPartnersLand(partnerOf)),
               new Effect(impassable)
             ),

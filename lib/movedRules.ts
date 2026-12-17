@@ -42,6 +42,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { hasVendetta } from '@civ-clone/library-diplomacy/lib/holds';
 import { instance as rngInstance } from '@civ-clone/core-random';
+import stepOf from '@civ-clone/base-unit-action-rules/lib/stepOf';
 
 type ActionType = abstract new (...args: any[]) => Action;
 
@@ -147,7 +148,7 @@ export const movedRules = (
     transportMoved = [
       new Criterion((unit: Unit): boolean => unit instanceof NavalTransport),
       new Criterion(
-        (unit: Unit, action: Action): boolean => action instanceof Move
+        (unit: Unit, action: Action): boolean => stepOf(action) instanceof Move
       ),
       new Criterion(
         (unit: Unit, action: Action): boolean => action.to() === unit.tile()
@@ -182,7 +183,7 @@ export const movedRules = (
       id('move-cargo'),
       new Criterion((unit: Unit): boolean => unit instanceof NavalTransport),
       new Criterion(
-        (unit: Unit, action: Action): boolean => action instanceof Move
+        (unit: Unit, action: Action): boolean => stepOf(action) instanceof Move
       ),
       new Effect((unit: Unit, action: Action): void => {
         const transport = unit as NavalTransport,
@@ -215,7 +216,7 @@ export const movedRules = (
         }
 
         transport.cargo().forEach((cargo: Unit): void => {
-          cargo.action(action.forUnit(cargo));
+          cargo.action(stepOf(action).forUnit(cargo));
         });
       })
     ),
@@ -251,7 +252,8 @@ export const movedRules = (
     new Moved(
       id('disembark'),
       new Criterion(
-        (unit: Unit, action: Action): boolean => action instanceof Disembark
+        (unit: Unit, action: Action): boolean =>
+          stepOf(action) instanceof Disembark
       ),
       new Effect((unit: Unit): void => {
         const manifest = transportRegistry.getByUnit(unit);
@@ -259,6 +261,12 @@ export const movedRules = (
         manifest.transport().unload(unit);
 
         transportRegistry.unregister(manifest);
+
+        // Woken, as a unit that leaves a transport with a plain move is (`take-off`): asleep ashore, nothing would ever
+        //  wake it (civ-clone/web-renderer#1109).
+        if (unit.busy() instanceof Stowed) {
+          unit.setBusy();
+        }
       })
     ),
     new Moved(
@@ -266,10 +274,11 @@ export const movedRules = (
       //  a city) is no longer aboard. A `Disembark` is a move too, which `disembark` unloads.
       id('take-off'),
       new Criterion(
-        (unit: Unit, action: Action): boolean => action instanceof Move
+        (unit: Unit, action: Action): boolean => stepOf(action) instanceof Move
       ),
       new Criterion(
-        (unit: Unit, action: Action): boolean => !(action instanceof Disembark)
+        (unit: Unit, action: Action): boolean =>
+          !(stepOf(action) instanceof Disembark)
       ),
       new Criterion((unit: Unit): boolean => transportRegistry.hasUnit(unit)),
       new Criterion(

@@ -11,6 +11,7 @@ import {
   instance as workedTileRegistryInstance,
 } from '@civ-clone/core-city/WorkedTileRegistry';
 import Land from '@civ-clone/base-unit-type-land/Land';
+import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import { holderOf as territoryHolderOf } from '@civ-clone/core-territory/TileOwner';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
@@ -32,7 +33,8 @@ export interface TreatyPartnerDependencies {
  * Whose land a tile is, among a unit's treaty partners, or `null`, for a land unit that isn't a `NonCombatant`. Moving
  * onto or pillaging such a tile breaks the treaty.
  *
- * A tile held as territory (core-territory, in a game with borders) is its holder's land, improved or not. Any other
+ * A tile held as territory (core-territory, in a game with borders) is its holder's land, improved or not, sea as well
+ * as land, and a ship trespasses on it as a land unit does. Any other
  * is land while one of the partner's cities works it and it has one of `improvements` on it (Civ1's territory model,
  * simplified), so a game without territory plays as it always has.
  */
@@ -47,12 +49,21 @@ export const treatyPartner =
     }: TreatyPartnerDependencies = {}
   ) =>
   (unit: Unit, tile: Tile): Player | null => {
-    if (!isA(unit, Land) || unit.hasTrait(NonCombatant)) {
+    const onLand = isA(unit, Land);
+
+    if ((!onLand && !isA(unit, Naval)) || unit.hasTrait(NonCombatant)) {
       return null;
     }
 
-    const holder = holderOf(tile),
-      workedTile = holder === null ? workedTileRegistry.getByTile(tile) : null;
+    const holder = holderOf(tile);
+
+    // Without borders, a ship trespasses on nobody's.
+    if (holder === null && !onLand) {
+      return null;
+    }
+
+    const workedTile =
+      holder === null ? workedTileRegistry.getByTile(tile) : null;
 
     if (holder === null && workedTile === null) {
       return null;

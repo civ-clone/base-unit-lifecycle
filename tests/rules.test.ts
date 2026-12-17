@@ -4,6 +4,7 @@ import AttackEndsTurn from '@civ-clone/base-unit-trait-attack-ends-turn/AttackEn
 import CoastBound from '@civ-clone/base-unit-trait-coast-bound/CoastBound';
 import Air from '@civ-clone/base-unit-type-air/Air';
 import Land from '@civ-clone/base-unit-type-land/Land';
+import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -568,6 +569,11 @@ describe('treatyPartner', (): void => {
     expect(partnerOf(them, null, false)(unit(true), held)).to.null;
     expect(partnerOf(me, road)(unit(true), held)).to.null;
     expect(partnerOf(them, null)(unit(false), held)).to.null;
+    // A ship's as a land unit's where it's held, and an aircraft's never.
+    expect(partnerOf(them, null)(unit(true, Naval), held)).to.equal(them);
+    expect(partnerOf(them, null, false)(unit(true, Naval), held)).to.null;
+    expect(partnerOf(them, null)(unit(true, Air), held)).to.null;
+    expect(partnerOf(them, road)(unit(true, Naval), free)).to.null;
     // Not held: whoever works it, improved, as before.
     expect(partnerOf(them, road)(unit(true), free)).to.equal(worker);
     expect(partnerOf(them, null)(unit(true), free)).to.null;

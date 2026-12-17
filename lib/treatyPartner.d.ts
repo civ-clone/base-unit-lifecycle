@@ -15,7 +15,8 @@ export interface TreatyPartnerDependencies {
  * Whose land a tile is, among a unit's treaty partners, or `null`, for a land unit that isn't a `NonCombatant`. Moving
  * onto or pillaging such a tile breaks the treaty.
  *
- * A tile held as territory (core-territory, in a game with borders) is its holder's land, improved or not. Any other
+ * A tile held as territory (core-territory, in a game with borders) is its holder's land, improved or not, sea as well
+ * as land, and a ship trespasses on it as a land unit does. Any other
  * is land while one of the partner's cities works it and it has one of `improvements` on it (Civ1's territory model,
  * simplified), so a game without territory plays as it always has.
  */
