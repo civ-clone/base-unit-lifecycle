@@ -15,6 +15,7 @@ import Created from '@civ-clone/core-unit/Rules/Created';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import ExpectedMovementCost from '@civ-clone/core-world-path/Rules/ExpectedMovementCost';
+import ShortStepChance from '@civ-clone/core-world-path/Rules/ShortStepChance';
 import Halted from '@civ-clone/base-unit-action-goto/Rules/Halted';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import LostAtSea from '@civ-clone/core-unit-transport/Rules/LostAtSea';
@@ -64,7 +65,9 @@ export type LifecycleOptions = LifecycleBaseOptions &
 /**
  * A ruleset's own short step: whether `unit`, with `remaining` of its `movement` moves, gets onto a square costing
  *  `cost` (one draw of `randomNumberGenerator` at most), and what such a step is worth on average to route planning.
- *  The unit's moves are spent either way.
+ *  The unit's moves are spent either way. `chance` is how likely `succeeds` is, from 0 to 1, without a draw, for
+ *  estimating a route's turns (civ-clone/web-renderer#2290). Give one whenever `succeeds` can fail: with none, no
+ *  `ShortStepChance` rule is registered, and an estimate takes every short step as certain.
  */
 export interface ShortStep {
   succeeds: (
@@ -75,6 +78,12 @@ export interface ShortStep {
     randomNumberGenerator: () => number
   ) => boolean;
   expectedCost: (movement: number, cost: number) => number;
+  chance?: (
+    unit: Unit,
+    remaining: number,
+    movement: number,
+    cost: number
+  ) => number;
 }
 /**
  * A ruleset's unit lifecycle rules, by the rule type they are, in the order each type's rules run. Their ids are
@@ -111,6 +120,7 @@ export declare const lifecycleRules: (
   defeated: Defeated[];
   destroyed: Destroyed[];
   expectedMovementCost: ExpectedMovementCost[];
+  shortStepChance: ShortStepChance[];
   halted: Halted[];
   impassable: Impassable[];
   lostAtSea: LostAtSea[];

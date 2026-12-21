@@ -187,6 +187,17 @@ describe('lifecycleRules', (): void => {
     expect(rule.process(null, 20, 3)).to.equal(5);
     expect(rule.validate(null, 20, 0)).to.false;
   });
+
+  // civ-clone/web-renderer#2290: how likely `spendShort` is, for estimating a route's turns.
+  it('says how likely a short step is with the given shortfall factor', (): void => {
+    const [rule] = lifecycle.shortStepChance;
+
+    expect(rule.id()).to.equal('civ1-unit:unit/short-step-chance/shortfall');
+    // remaining / (cost × ½), at most 1: one move onto Mountains (3), a third of one, and two moves onto Hills (2).
+    expect(rule.process(null, 1, 1, 3)).to.be.closeTo(2 / 3, 1e-9);
+    expect(rule.process(null, 1 / 3, 1, 3)).to.be.closeTo(2 / 9, 1e-9);
+    expect(rule.process(null, 1, 2, 2)).to.equal(1);
+  });
 });
 
 describe('movedRules', (): void => {
@@ -661,6 +672,30 @@ describe('lifecycleRules, a short step of the ruleset’s own', (): void => {
     expect(moves).to.equal(0);
     expect(calls).to.deep.equal([[1, 1, 3, 0.25]]);
     expect(expected.process(null, 20, 3)).to.equal(3);
+    // No `chance`, so nothing says how likely a short step is.
+    expect(rules.shortStepChance).to.deep.equal([]);
+  });
+
+  it('says how likely a short step is with `shortStep.chance`', (): void => {
+    const [rule] = lifecycleRules(
+      'game',
+      {},
+      {
+        ActiveUnit: ActiveUnit as never,
+        InactiveUnit: InactiveUnit as never,
+        removedOnActivate: [],
+        stowable: [],
+        shortStep: {
+          succeeds: () => true,
+          expectedCost: (movement: number) => movement,
+          chance: (unit, remaining, movement, cost) =>
+            remaining >= movement ? 1 : remaining / cost,
+        },
+      }
+    ).shortStepChance;
+
+    expect(rule.process(null, 1 / 3, 1, 3)).to.be.closeTo(1 / 9, 1e-9);
+    expect(rule.process(null, 1, 1, 3)).to.equal(1);
   });
 });
 
