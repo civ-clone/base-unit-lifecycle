@@ -90,6 +90,7 @@ import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
 import ExpectedMovementCost from '@civ-clone/core-world-path/Rules/ExpectedMovementCost';
+import ShortStepChance from '@civ-clone/core-world-path/Rules/ShortStepChance';
 import Halted from '@civ-clone/base-unit-action-goto/Rules/Halted';
 import Impassable from '@civ-clone/core-world-path/Rules/Impassable';
 import LostAtSea from '@civ-clone/core-unit-transport/Rules/LostAtSea';
@@ -147,7 +148,8 @@ export type LifecycleOptions = LifecycleBaseOptions &
 /**
  * A ruleset's own short step: whether `unit`, with `remaining` of its `movement` moves, gets onto a square costing
  *  `cost` (one draw of `randomNumberGenerator` at most), and what such a step is worth on average to route planning.
- *  The unit's moves are spent either way.
+ *  The unit's moves are spent either way. `chance` is how likely `succeeds` is, from 0 to 1, without a draw, for
+ *  estimating a route's turns (civ-clone/web-renderer#2290); with none, no `ShortStepChance` rule is registered.
  */
 export interface ShortStep {
   succeeds: (
@@ -158,6 +160,12 @@ export interface ShortStep {
     randomNumberGenerator: () => number
   ) => boolean;
   expectedCost: (movement: number, cost: number) => number;
+  chance?: (
+    unit: Unit,
+    remaining: number,
+    movement: number,
+    cost: number
+  ) => number;
 }
 
 /**
@@ -296,6 +304,31 @@ export const lifecycleRules = (
         )
       ),
     ],
+
+    shortStepChance:
+      shortStep !== undefined && shortStep.chance === undefined
+        ? []
+        : [
+            new ShortStepChance(
+              // How likely `spendShort` is to get there, `remaining / (cost × shortfallFactor)` at most 1, or the ruleset's
+              //  own `chance`.
+              id('short-step-chance/shortfall'),
+              new Effect(
+                (
+                  unit: Unit,
+                  remaining: number,
+                  movement: number,
+                  cost: number
+                ): number =>
+                  shortStep?.chance !== undefined
+                    ? shortStep.chance(unit, remaining, movement, cost)
+                    : Math.min(
+                        1,
+                        remaining / (cost * (shortfallFactor as number))
+                      )
+              )
+            ),
+          ],
 
     halted: [new Halted(id('halted/emit'), new Effect(emitHalted(engine)))],
 
