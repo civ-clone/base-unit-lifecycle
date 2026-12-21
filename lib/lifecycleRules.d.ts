@@ -66,7 +66,8 @@ export type LifecycleOptions = LifecycleBaseOptions &
  * A ruleset's own short step: whether `unit`, with `remaining` of its `movement` moves, gets onto a square costing
  *  `cost` (one draw of `randomNumberGenerator` at most), and what such a step is worth on average to route planning.
  *  The unit's moves are spent either way. `chance` is how likely `succeeds` is, from 0 to 1, without a draw, for
- *  estimating a route's turns (civ-clone/web-renderer#2290); with none, no `ShortStepChance` rule is registered.
+ *  estimating a route's turns (civ-clone/web-renderer#2290). Give one whenever `succeeds` can fail: with none, no
+ *  `ShortStepChance` rule is registered, and an estimate takes every short step as certain.
  */
 export interface ShortStep {
   succeeds: (
