@@ -98,9 +98,16 @@ export const isAboard =
   (unit: Unit): boolean =>
     transportRegistry.hasUnit(unit);
 
-// Takes the unit off the transport it's aboard (`leaveTransport`).
+// Takes the unit off the transport it's aboard (`leaveTransport`). Every rule's criteria are checked before any effect
+//  runs, so an earlier effect can already have taken it off by now: then there's nothing to do.
 export const leaveOwnTransport = (transportRegistry: TransportRegistry) => {
   const leave = leaveTransport(transportRegistry);
 
-  return (unit: Unit): void => leave(transportRegistry.getByUnit(unit));
+  return (unit: Unit): void => {
+    if (!transportRegistry.hasUnit(unit)) {
+      return;
+    }
+
+    leave(transportRegistry.getByUnit(unit));
+  };
 };
