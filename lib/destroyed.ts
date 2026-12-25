@@ -98,8 +98,9 @@ export const isAboard =
   (unit: Unit): boolean =>
     transportRegistry.hasUnit(unit);
 
-// Takes the unit off the transport it's aboard (`leaveTransport`). Every rule's criteria are checked before any effect
-//  runs, so an earlier effect can already have taken it off by now: then there's nothing to do.
+// Takes the unit off the transport it's aboard (`leaveTransport`). A unit's `Destroyed` rules can run again inside
+//  their own effects (a defeat rule destroying all its player's units, civ-clone/web-renderer#2376), and every rule's
+//  criteria are checked before any effect runs, so it can already be off by now: then there's nothing to do.
 export const leaveOwnTransport = (transportRegistry: TransportRegistry) => {
   const leave = leaveTransport(transportRegistry);
 
