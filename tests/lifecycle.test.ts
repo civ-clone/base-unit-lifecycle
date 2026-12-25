@@ -618,6 +618,19 @@ describe('destroyed', (): void => {
     expect(registry.unregistered).to.eql([manifest]);
     expect(cargo.busy()).to.null;
   });
+
+  it('does nothing for cargo already taken off its transport by the time it runs', (): void => {
+    const ship = standIn(),
+      cargo = cargoUnit(new Stowed()),
+      manifest = { unit: () => cargo, transport: () => ship },
+      registry = transports([manifest]),
+      leave = leaveOwnTransport(registry as any);
+
+    leave(cargo);
+    leave(cargo);
+
+    expect(registry.unregistered).to.eql([manifest]);
+  });
 });
 
 describe('lostAtSea', (): void => {
