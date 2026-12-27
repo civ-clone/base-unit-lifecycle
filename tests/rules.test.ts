@@ -3,6 +3,10 @@ import * as path from 'path';
 import AttackEndsTurn from '@civ-clone/base-unit-trait-attack-ends-turn/AttackEndsTurn';
 import CoastBound from '@civ-clone/base-unit-trait-coast-bound/CoastBound';
 import Air from '@civ-clone/base-unit-type-air/Air';
+import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
+import Effect from '@civ-clone/core-rule/Effect';
+import Engine from '@civ-clone/core-engine/Engine';
+import { High } from '@civ-clone/core-rule/Priorities';
 import Land from '@civ-clone/base-unit-type-land/Land';
 import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
@@ -10,12 +14,16 @@ import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Rule from '@civ-clone/core-rule/Rule';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest';
+import TransportRegistry from '@civ-clone/core-unit-transport/TransportRegistry';
 import Turn from '@civ-clone/core-turn-based-game/Turn';
 import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitImprovement from '@civ-clone/core-unit-improvement/UnitImprovement';
+import UnitImprovementRegistry from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
+import UnitLossRegistry from '@civ-clone/core-unit/UnitLossRegistry';
 import detonatedRules, { protectedByCityWithin } from '../lib/detonatedRules';
 import diplomatRules from '../lib/diplomatRules';
 import { expect } from 'chai';
@@ -497,6 +505,60 @@ describe('detonatedRules', (): void => {
     expect(
       built.map((tile) => (tile as unknown as { name: string }).name)
     ).to.deep.equal(['centre']);
+  });
+});
+
+describe("a unit's destruction", (): void => {
+  // Every rule's criteria are checked before any effect runs, and losing a unit can defeat its player, whose units are
+  //  then taken off their ships before the rule that takes this one off runs (civ-clone/web-renderer#2235).
+  it('finishes when the unit left its transport after the rules were asked whether it was aboard', (): void => {
+    const ruleRegistry = new RuleRegistry(),
+      transportRegistry = new TransportRegistry(),
+      player = new Player(ruleRegistry),
+      ship = new Naval(null, player, null as never, ruleRegistry),
+      cargo = new Land(null, player, null as never, ruleRegistry),
+      ran: string[] = [];
+
+    transportRegistry.register(
+      new TransportManifest(ship as never, cargo, null as never)
+    );
+    ruleRegistry.register(
+      new Destroyed(
+        new High(),
+        new Effect((): void =>
+          transportRegistry.unregister(transportRegistry.getByUnit(cargo))
+        )
+      ),
+      ...lifecycleRules(
+        'game',
+        {
+          engine: new Engine(),
+          ruleRegistry,
+          transportRegistry,
+          unitImprovementRegistry: new UnitImprovementRegistry(),
+          unitLossRegistry: new UnitLossRegistry(),
+          unitRegistry: new UnitRegistry(),
+        },
+        {
+          ActiveUnit: ActiveUnit as never,
+          InactiveUnit: InactiveUnit as never,
+          removedOnActivate: [],
+          stowable: [Land],
+          shortfallFactor: 1,
+        }
+      ).destroyed,
+      new Destroyed(
+        new Effect((): void => {
+          ran.push('after');
+        })
+      )
+    );
+
+    cargo.destroy(new Player(ruleRegistry));
+
+    expect(cargo.destroyed()).to.equal(true);
+    expect(transportRegistry.length).to.equal(0);
+    expect(ran).to.deep.equal(['after']);
   });
 });
 
