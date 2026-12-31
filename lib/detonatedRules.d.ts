@@ -45,6 +45,7 @@ export interface DetonatedDependencies {
 export interface DetonatedOptions {
   sparesUnits: (city: City) => boolean;
   vetoes?: (unit: Unit, tile: Tile) => boolean;
+  unitChance?: number;
   Pollution: new (tile: Tile, ruleRegistry: RuleRegistry) => TileImprovement;
   falloutChance: number;
 }
@@ -64,6 +65,12 @@ export declare const detonatedRules: (
     tileImprovementRegistry,
     unitRegistry,
   }: DetonatedDependencies,
-  { sparesUnits, Pollution, falloutChance, vetoes }: DetonatedOptions
+  {
+    sparesUnits,
+    Pollution,
+    falloutChance,
+    unitChance,
+    vetoes,
+  }: DetonatedOptions
 ) => Detonated[];
 export default detonatedRules;

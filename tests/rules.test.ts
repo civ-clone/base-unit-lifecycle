@@ -802,6 +802,43 @@ describe('detonatedRules, vetoed', (): void => {
   });
 });
 
+describe('detonatedRules, with units that may survive', (): void => {
+  const destroyed = (unitChance?: number): [number, number] => {
+    let drawn = 0,
+      lost = 0;
+    const rolls = [0.2, 0.7],
+      units = [0, 1].map(() => ({ destroyed: () => false })),
+      [, destroy] = detonatedRules(
+        'game',
+        {
+          cityRegistry: { getByTile: () => null } as never,
+          engine: { emit: () => undefined } as never,
+          randomNumberGenerator: () => rolls[drawn++],
+          ruleRegistry: { process: () => lost++ } as never,
+          unitRegistry: { getByTile: () => units } as never,
+        },
+        {
+          sparesUnits: () => false,
+          Pollution: Pollution as never,
+          falloutChance: 1,
+          unitChance,
+        }
+      );
+
+    destroy.process(
+      { player: () => null } as never,
+      { getNeighbours: () => [] } as never
+    );
+
+    return [lost, drawn];
+  };
+
+  it('destroys each on the chance given, and every one, drawing nothing, without it', (): void => {
+    expect(destroyed(0.5)).to.deep.equal([1, 2]);
+    expect(destroyed()).to.deep.equal([2, 0]);
+  });
+});
+
 describe('lifecycleRules: stowed', (): void => {
   it("puts the unit to sleep with the game's own rule registry, turn and unit registry", (): void => {
     const ruleRegistry = new RuleRegistry(),
