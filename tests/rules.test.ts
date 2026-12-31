@@ -834,7 +834,10 @@ describe('detonatedRules, with units that may survive', (): void => {
   };
 
   it('destroys each on the chance given, and every one, drawing nothing, without it', (): void => {
+    // The rolls are 0.2 and 0.7.
+    expect(destroyed(0.1)).to.deep.equal([0, 2]);
     expect(destroyed(0.5)).to.deep.equal([1, 2]);
+    expect(destroyed(0.9)).to.deep.equal([2, 2]);
     expect(destroyed()).to.deep.equal([2, 0]);
   });
 });

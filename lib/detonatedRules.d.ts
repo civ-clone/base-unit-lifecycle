@@ -52,7 +52,7 @@ export interface DetonatedOptions {
 /**
  * A ruleset's `Detonated` rules, with ids `<prefix>:unit/detonated/<name>` as civ1-unit's are, over the square a
  * nuclear weapon detonates over and the 8 around it: tell the client, destroy every unit (but those `sparesUnits`
- * keeps), halve every city, and fall out on the land.
+ * keeps, and each only on `unitChance` when that is given), halve every city, and fall out on the land.
  */
 export declare const detonatedRules: (
   prefix: string,
