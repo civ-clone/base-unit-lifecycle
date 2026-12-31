@@ -45,13 +45,14 @@ export interface DetonatedDependencies {
 export interface DetonatedOptions {
   sparesUnits: (city: City) => boolean;
   vetoes?: (unit: Unit, tile: Tile) => boolean;
+  unitChance?: number;
   Pollution: new (tile: Tile, ruleRegistry: RuleRegistry) => TileImprovement;
   falloutChance: number;
 }
 /**
  * A ruleset's `Detonated` rules, with ids `<prefix>:unit/detonated/<name>` as civ1-unit's are, over the square a
  * nuclear weapon detonates over and the 8 around it: tell the client, destroy every unit (but those `sparesUnits`
- * keeps), halve every city, and fall out on the land.
+ * keeps, and each only on `unitChance` when that is given), halve every city, and fall out on the land.
  */
 export declare const detonatedRules: (
   prefix: string,
@@ -64,6 +65,12 @@ export declare const detonatedRules: (
     tileImprovementRegistry,
     unitRegistry,
   }: DetonatedDependencies,
-  { sparesUnits, Pollution, falloutChance, vetoes }: DetonatedOptions
+  {
+    sparesUnits,
+    Pollution,
+    falloutChance,
+    unitChance,
+    vetoes,
+  }: DetonatedOptions
 ) => Detonated[];
 export default detonatedRules;

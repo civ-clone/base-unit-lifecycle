@@ -93,6 +93,8 @@ export interface DetonatedOptions {
   // Whether nothing happens at all over `tile` (Civ2's SDI Defense stops the whole attack). Without it, every
   //  detonation goes off. Asked once per rule, by the destroy, halve and fallout rules; the client is told either way.
   vetoes?: (unit: Unit, tile: Tile) => boolean;
+  // The chance each unit in the area is destroyed (a half in Civ3). Without it, every one is, and nothing is drawn.
+  unitChance?: number;
   // The fallout a detonation leaves on land.
   Pollution: new (tile: Tile, ruleRegistry: RuleRegistry) => TileImprovement;
   // The chance each land square in the area without a city or fallout gets some.
@@ -102,7 +104,7 @@ export interface DetonatedOptions {
 /**
  * A ruleset's `Detonated` rules, with ids `<prefix>:unit/detonated/<name>` as civ1-unit's are, over the square a
  * nuclear weapon detonates over and the 8 around it: tell the client, destroy every unit (but those `sparesUnits`
- * keeps), halve every city, and fall out on the land.
+ * keeps, and each only on `unitChance` when that is given), halve every city, and fall out on the land.
  */
 export const detonatedRules = (
   prefix: string,
@@ -115,7 +117,13 @@ export const detonatedRules = (
     tileImprovementRegistry = tileImprovementRegistryInstance,
     unitRegistry = unitRegistryInstance,
   }: DetonatedDependencies,
-  { sparesUnits, Pollution, falloutChance, vetoes }: DetonatedOptions
+  {
+    sparesUnits,
+    Pollution,
+    falloutChance,
+    unitChance,
+    vetoes,
+  }: DetonatedOptions
 ): Detonated[] => {
   const id = (name: string): string => `${prefix}:unit/detonated/${name}`,
     area = (tile: Tile): Tile[] => [tile, ...tile.getNeighbours()],
@@ -158,6 +166,13 @@ export const detonatedRules = (
                 .forEach((areaUnit: Unit): void => {
                   // Cargo is destroyed with its transport, earlier in this loop, if the transport is lost at sea.
                   if (areaUnit.destroyed()) {
+                    return;
+                  }
+
+                  if (
+                    unitChance !== undefined &&
+                    randomNumberGenerator() >= unitChance
+                  ) {
                     return;
                   }
 
