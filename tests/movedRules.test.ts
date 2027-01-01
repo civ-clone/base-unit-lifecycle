@@ -90,6 +90,7 @@ const setUp = ({
   unitsOn = [] as unknown[],
   aboard = new Map<unknown, unknown>(),
   interactionRegistry = new InteractionRegistry(),
+  options = {} as Partial<Parameters<typeof movedRules>[2]>,
 } = {}) => {
   const ruleRegistry = new RuleRegistry(),
     unregistered: unknown[] = [];
@@ -125,6 +126,7 @@ const setUp = ({
         attacks: [Attack, SneakAttack] as never[],
         noVendetta: [SneakMove] as never[],
         coastBoundLoss: 0.5,
+        ...options,
       }
     )
   );
@@ -289,5 +291,67 @@ describe('movedRules', (): void => {
     expect(active(attacked.interactionRegistry, Vendetta)).to.equal(1);
     expect(active(walked.interactionRegistry, Peace)).to.equal(0);
     expect(active(walked.interactionRegistry, Vendetta)).to.equal(0);
+  });
+
+  it('leaves what a set does its own way to the set', (): void => {
+    const carried: unknown[] = [],
+      broken: unknown[] = [],
+      // Each has gone along before it's asked about.
+      gone: unknown[] = [],
+      cargo = [0, 1].map(() => {
+        const unit = stub(Land, { action: () => gone.push(unit) });
+
+        return unit;
+      }),
+      { ship } = transport([...cargo]),
+      set: unknown[] = [],
+      tired = stub(Land, {
+        moves: () => ({
+          value: () => 0.1,
+          set: (value: number) => set.push(value),
+        }),
+      }),
+      { interactionRegistry, moved } = setUp({
+        options: {
+          breakPeace: (unit) => broken.push(unit),
+          carried: (unit) => {
+            expect(gone).to.include(unit);
+            carried.push(unit);
+          },
+          spent: 0.05,
+        },
+      });
+
+    interactionRegistry.register(new Peace(me, them, new RuleRegistry()));
+
+    moved(ship, new Move('sea', 'sea'));
+    expect(carried).to.deep.equal(cargo);
+
+    moved(tired, new Move('here', 'there'));
+    expect(set).to.deep.equal([]);
+    setUp().moved(tired, new Move('here', 'there'));
+    expect(set).to.deep.equal([0]);
+
+    moved(cargo[0], new SneakAttack(them));
+    expect(broken).to.deep.equal([cargo[0]]);
+    expect(interactionRegistry.entries()).to.length(1);
+  });
+
+  it('loses nobody at sea in a set that gives no odds of it', (): void => {
+    const ids = (coastBoundLoss?: number): string[] =>
+        movedRules(
+          'game',
+          {},
+          {
+            Move: Move as never,
+            Disembark: Disembark as never,
+            attacks: [],
+            coastBoundLoss,
+          }
+        ).map((rule) => rule.id()),
+      lost = 'game:unit/moved/trireme-lost-at-sea';
+
+    expect(ids()).to.not.include(lost);
+    expect(ids(0.5)).to.include(lost);
   });
 });
