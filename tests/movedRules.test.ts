@@ -296,7 +296,13 @@ describe('movedRules', (): void => {
   it('leaves what a set does its own way to the set', (): void => {
     const carried: unknown[] = [],
       broken: unknown[] = [],
-      cargo = [stub(Land, {}), stub(Land, {})],
+      // Each has gone along before it's asked about.
+      gone: unknown[] = [],
+      cargo = [0, 1].map(() => {
+        const unit = stub(Land, { action: () => gone.push(unit) });
+
+        return unit;
+      }),
       { ship } = transport([...cargo]),
       set: unknown[] = [],
       tired = stub(Land, {
@@ -308,7 +314,10 @@ describe('movedRules', (): void => {
       { interactionRegistry, moved } = setUp({
         options: {
           breakPeace: (unit) => broken.push(unit),
-          carried: (unit) => carried.push(unit),
+          carried: (unit) => {
+            expect(gone).to.include(unit);
+            carried.push(unit);
+          },
           spent: 0.05,
         },
       });
