@@ -62,11 +62,18 @@ export interface MovedOptions {
   Disembark: ActionType;
   attacks: ActionType[];
   // Actions with an enemy that end a peace treaty without a grudge (walking onto, or pillaging, the partner's land).
-  noVendetta: ActionType[];
+  noVendetta?: ActionType[];
+  // What an action with an enemy does to the treaty with them, in place of ending the peace and leaving a grudge (but
+  //  for `noVendetta`).
+  breakPeace?: (unit: Unit, action: Action) => void;
+  // What becomes of each unit a transport has just taken along with it.
+  carried?: (cargo: Unit) => void;
+  // A unit with fewer moves left than this has none: 0.3 by default, for a road that's a third of a move.
+  spent?: number;
   // The chance a `CoastBound` unit that ends its move out of sight of land is lost: a number, or a function of the
   //  unit and the tile it ended on (odds that change with the player's advances or wonders). A function's chance of 0
-  //  or less draws nothing and loses nothing; a number always draws.
-  coastBoundLoss: number | CoastBoundLoss;
+  //  or less draws nothing and loses nothing; a number always draws. Without it, no rule is made.
+  coastBoundLoss?: number | CoastBoundLoss;
   // Whether a `CoastBound` unit that ends its move on `tile` is in sight of land, and so safe. By default the tile is
   //  on the coast (`Tile#isCoast`); `adjacentToLand` is the other common test.
   nearLand?: (tile: Tile) => boolean;
@@ -117,8 +124,11 @@ export const movedRules = (
     Move,
     Disembark,
     attacks,
-    noVendetta,
+    noVendetta = [],
+    breakPeace,
+    carried,
     coastBoundLoss,
+    spent = 0.3,
     nearLand = (tile: Tile): boolean => tile.isCoast(),
   }: MovedOptions
 ): Moved[] => {
@@ -170,7 +180,7 @@ export const movedRules = (
     ),
     new Moved(
       id('end-moves-when-exhausted'),
-      new Criterion((unit: Unit): boolean => unit.moves().value() < 0.3),
+      new Criterion((unit: Unit): boolean => unit.moves().value() < spent),
       new Effect((unit: Unit): void => {
         unit.moves().set(0);
         unit.setActive(false);
@@ -217,6 +227,8 @@ export const movedRules = (
 
         transport.cargo().forEach((cargo: Unit): void => {
           cargo.action(stepOf(action).forUnit(cargo));
+
+          carried?.(cargo);
         });
       })
     ),
@@ -293,18 +305,27 @@ export const movedRules = (
         }
       })
     ),
-    new Moved(
-      id('trireme-lost-at-sea'),
-      new Criterion((unit: Unit): boolean => unit.hasTrait(CoastBound)),
-      new Criterion((unit: Unit): boolean => unit.moves().value() === 0),
-      new Criterion((unit: Unit): boolean => !nearLand(unit.tile())),
-      new Criterion((unit: Unit): boolean =>
-        lostAtSea(randomNumberGenerator, coastBoundLoss, unit, unit.tile())
-      ),
-      new Effect((unit: Unit): void => {
-        ruleRegistry.process(LostAtSea, unit as unknown as ITransport);
-      })
-    ),
+    ...(coastBoundLoss === undefined
+      ? []
+      : [
+          new Moved(
+            id('trireme-lost-at-sea'),
+            new Criterion((unit: Unit): boolean => unit.hasTrait(CoastBound)),
+            new Criterion((unit: Unit): boolean => unit.moves().value() === 0),
+            new Criterion((unit: Unit): boolean => !nearLand(unit.tile())),
+            new Criterion((unit: Unit): boolean =>
+              lostAtSea(
+                randomNumberGenerator,
+                coastBoundLoss,
+                unit,
+                unit.tile()
+              )
+            ),
+            new Effect((unit: Unit): void => {
+              ruleRegistry.process(LostAtSea, unit as unknown as ITransport);
+            })
+          ),
+        ]),
     new Moved(
       // A unit that `AttackEndsTurn` can't attack again until next turn.
       id('bomber/end-turn-after-attack'),
@@ -327,32 +348,36 @@ export const movedRules = (
         (unit: Unit, action: Action) =>
           typeof (action as unknown as { enemy?: unknown }).enemy === 'function'
       ),
-      new Effect((unit: Unit, action: Action) => {
-        const enemy = (action as unknown as { enemy(): Player }).enemy(),
-          peaceTreaties = interactionRegistry
-            .getByPlayers(unit.player(), enemy)
-            .filter(
-              (interaction): interaction is Peace =>
-                interaction instanceof Peace && interaction.active()
+      new Effect(
+        breakPeace ??
+          ((unit: Unit, action: Action) => {
+            const enemy = (action as unknown as { enemy(): Player }).enemy(),
+              peaceTreaties = interactionRegistry
+                .getByPlayers(unit.player(), enemy)
+                .filter(
+                  (interaction): interaction is Peace =>
+                    interaction instanceof Peace && interaction.active()
+                );
+
+            peaceTreaties.forEach((peaceTreaty) =>
+              peaceTreaty.expire(unit.player())
             );
 
-        peaceTreaties.forEach((peaceTreaty) =>
-          peaceTreaty.expire(unit.player())
-        );
-
-        // The victim of an attack in peacetime holds a grudge; walking onto or pillaging its land only ends the treaty.
-        if (
-          peaceTreaties.length > 0 &&
-          !noVendetta.some(
-            (ActionType: ActionType): boolean => action instanceof ActionType
-          ) &&
-          !hasVendetta(enemy, unit.player(), interactionRegistry)
-        ) {
-          interactionRegistry.register(
-            new Vendetta(enemy, unit.player(), new Never(), ruleRegistry)
-          );
-        }
-      })
+            // The victim of an attack in peacetime holds a grudge; walking onto or pillaging its land only ends the treaty.
+            if (
+              peaceTreaties.length > 0 &&
+              !noVendetta.some(
+                (ActionType: ActionType): boolean =>
+                  action instanceof ActionType
+              ) &&
+              !hasVendetta(enemy, unit.player(), interactionRegistry)
+            ) {
+              interactionRegistry.register(
+                new Vendetta(enemy, unit.player(), new Never(), ruleRegistry)
+              );
+            }
+          })
+      )
     ),
   ];
 };

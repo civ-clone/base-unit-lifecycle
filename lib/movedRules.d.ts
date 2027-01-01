@@ -22,8 +22,11 @@ export interface MovedOptions {
   Move: ActionType;
   Disembark: ActionType;
   attacks: ActionType[];
-  noVendetta: ActionType[];
-  coastBoundLoss: number | CoastBoundLoss;
+  noVendetta?: ActionType[];
+  breakPeace?: (unit: Unit, action: Action) => void;
+  carried?: (cargo: Unit) => void;
+  spent?: number;
+  coastBoundLoss?: number | CoastBoundLoss;
   nearLand?: (tile: Tile) => boolean;
 }
 export type CoastBoundLoss = (unit: Unit, tile: Tile) => number;
@@ -49,7 +52,10 @@ export declare const movedRules: (
     Disembark,
     attacks,
     noVendetta,
+    breakPeace,
+    carried,
     coastBoundLoss,
+    spent,
     nearLand,
   }: MovedOptions
 ) => Moved[];

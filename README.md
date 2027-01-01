@@ -47,6 +47,8 @@ returns the rules with ids `<prefix>:unit/<type>/<name>`, the same names and ord
   unit and its tile (Civ2's odds by advance and wonder; a chance of 0 draws nothing). The optional `nearLand(tile)`
   says what is in sight of land: by default `Tile#isCoast`, or `adjacentToLand`, Civ2's "the tile or a neighbour is
   land" (the same at sea).
+  A set with its own ways gives `breakPeace` (what an action with an enemy does to the treaty), `carried` (what becomes
+  of each unit a transport takes along) or `spent` (how few moves count as none); without `coastBoundLoss` none is lost.
 - `lib/detonatedRules`: `detonatedRules(prefix, deps, options)`, what a nuclear detonation does to the 9 squares.
   `sparesUnits` spares a city's units (Civ1's SDI Defense). An optional `unitChance` is how likely each other unit is to
   be destroyed (all of them are without it). An optional `vetoes` stops a detonation altogether, and the weapon is used
