@@ -72,8 +72,12 @@ export const carriesCargo =
     transportRegistry.getByTransport(unit as unknown as ITransport).length > 0;
 
 // Takes everything off the transport (`leaveTransport`). At sea (on `Water`) the cargo goes down with it, destroyed by
-//  `player`; in a city it stays in the city.
-export const loseCargo = (transportRegistry: TransportRegistry) => {
+//  `player`; in a city it stays in the city, unless `isLost` says otherwise.
+export const loseCargo = (
+  transportRegistry: TransportRegistry,
+  isLost: (transport: Unit) => boolean = (transport) =>
+    transport.tile().terrain() instanceof Water
+) => {
   const leave = leaveTransport(transportRegistry);
 
   return (unit: Unit, player: Player | null): void =>
@@ -86,7 +90,7 @@ export const loseCargo = (transportRegistry: TransportRegistry) => {
 
         leave(manifest);
 
-        if (unit.tile().terrain() instanceof Water && !cargo.destroyed()) {
+        if (isLost(unit) && !cargo.destroyed()) {
           cargo.destroy(player);
         }
       });

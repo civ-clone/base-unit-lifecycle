@@ -131,6 +131,8 @@ export interface LifecycleBaseOptions {
   stowable: (typeof Unit)[];
   // Whose land `tile` is among `unit`'s treaty partners, or `null`: routes go round it. Without it, no rule is made.
   partnerOf?: (unit: Unit, tile: Tile) => Player | null;
+  // Whether whoever is aboard `transport` goes with it when it's lost: by default, only at sea.
+  losesCargo?: (transport: Unit) => boolean;
   // Squares where a defeated defender's stack survives it, besides a city. Without it, only a city spares the stack.
   sparesStack?: SparesStack;
 }
@@ -193,6 +195,7 @@ export const lifecycleRules = (
     removedOnActivate,
     stowable,
     partnerOf,
+    losesCargo,
     shortfallFactor,
     shortStep,
     sparesStack,
@@ -280,7 +283,7 @@ export const lifecycleRules = (
       new Destroyed(
         id('destroyed/lose-cargo'),
         new Criterion(carriesCargo(transportRegistry)),
-        new Effect(loseCargo(transportRegistry))
+        new Effect(loseCargo(transportRegistry, losesCargo))
       ),
       new Destroyed(
         id('destroyed/leave-transport'),

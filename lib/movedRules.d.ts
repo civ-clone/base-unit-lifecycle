@@ -24,6 +24,7 @@ export interface MovedOptions {
   attacks: ActionType[];
   noVendetta?: ActionType[];
   breakPeace?: (unit: Unit, action: Action) => void;
+  collectsSleeping?: boolean;
   carried?: (cargo: Unit) => void;
   spent?: number;
   coastBoundLoss?: number | CoastBoundLoss;
@@ -54,6 +55,7 @@ export declare const movedRules: (
     noVendetta,
     breakPeace,
     carried,
+    collectsSleeping,
     coastBoundLoss,
     spent,
     nearLand,
