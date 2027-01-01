@@ -66,6 +66,9 @@ export interface MovedOptions {
   // What an action with an enemy does to the treaty with them, in place of ending the peace and leaving a grudge (but
   //  for `noVendetta`).
   breakPeace?: (unit: Unit, action: Action) => void;
+  // Whether a transport takes on the units asleep in its player's city by itself, as it comes in and as it leaves: it
+  //  does by default. In a rule set where whoever is aboard doesn't defend, that would empty a city of its guards.
+  collectsSleeping?: boolean;
   // What becomes of each unit a transport has just taken along with it.
   carried?: (cargo: Unit) => void;
   // A unit with fewer moves left than this has none: 0.3 by default, for a road that's a third of a move.
@@ -127,6 +130,7 @@ export const movedRules = (
     noVendetta = [],
     breakPeace,
     carried,
+    collectsSleeping = true,
     coastBoundLoss,
     spent = 0.3,
     nearLand = (tile: Tile): boolean => tile.isCoast(),
@@ -217,12 +221,14 @@ export const movedRules = (
               transport.unload(cargo);
             });
 
-          collect(
-            transport,
-            unitsToCollect(transport, action.from()).filter(
-              (tileUnit: Unit): boolean => tileUnit.busy() instanceof Sleeping
-            )
-          );
+          if (collectsSleeping) {
+            collect(
+              transport,
+              unitsToCollect(transport, action.from()).filter(
+                (tileUnit: Unit): boolean => tileUnit.busy() instanceof Sleeping
+              )
+            );
+          }
         }
 
         transport.cargo().forEach((cargo: Unit): void => {
@@ -247,20 +253,25 @@ export const movedRules = (
         )
       )
     ),
-    new Moved(
-      // A transport that moves into one of its player's cities picks up the units sleeping there.
-      id('collect-sleeping'),
-      ...transportMoved,
-      new Criterion((unit: Unit): boolean => isOwnCity(unit)),
-      new Effect((unit: Unit): void =>
-        collect(
-          unit as NavalTransport,
-          unitsToCollect(unit).filter(
-            (tileUnit: Unit): boolean => tileUnit.busy() instanceof Sleeping
-          )
-        )
-      )
-    ),
+    ...(collectsSleeping
+      ? [
+          new Moved(
+            // A transport that moves into one of its player's cities picks up the units sleeping there.
+            id('collect-sleeping'),
+            ...transportMoved,
+            new Criterion((unit: Unit): boolean => isOwnCity(unit)),
+            new Effect((unit: Unit): void =>
+              collect(
+                unit as NavalTransport,
+                unitsToCollect(unit).filter(
+                  (tileUnit: Unit): boolean =>
+                    tileUnit.busy() instanceof Sleeping
+                )
+              )
+            )
+          ),
+        ]
+      : []),
     new Moved(
       id('disembark'),
       new Criterion(

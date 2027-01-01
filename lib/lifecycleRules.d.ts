@@ -45,6 +45,7 @@ export interface LifecycleBaseOptions {
   removedOnActivate: (typeof UnitImprovement)[];
   stowable: (typeof Unit)[];
   partnerOf?: (unit: Unit, tile: Tile) => Player | null;
+  losesCargo?: (transport: Unit) => boolean;
   sparesStack?: SparesStack;
 }
 /**
@@ -109,6 +110,7 @@ export declare const lifecycleRules: (
     removedOnActivate,
     stowable,
     partnerOf,
+    losesCargo,
     shortfallFactor,
     shortStep,
     sparesStack,

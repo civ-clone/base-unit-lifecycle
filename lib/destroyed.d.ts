@@ -27,7 +27,8 @@ export declare const carriesCargo: (
   transportRegistry: TransportRegistry
 ) => (unit: Unit) => boolean;
 export declare const loseCargo: (
-  transportRegistry: TransportRegistry
+  transportRegistry: TransportRegistry,
+  isLost?: (transport: Unit) => boolean
 ) => (unit: Unit, player: Player | null) => void;
 export declare const isAboard: (
   transportRegistry: TransportRegistry

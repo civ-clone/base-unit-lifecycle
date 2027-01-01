@@ -237,6 +237,26 @@ describe('movedRules', (): void => {
     expect(atSea.stowed).to.deep.equal([]);
   });
 
+  it('takes on nobody asleep in port in a set that has them loaded by order', (): void => {
+    const sleeper = stub(Land, { busy: () => new Sleeping() }),
+      unitsOn = [sleeper],
+      options = { collectsSleeping: false },
+      cityOwner = (tile: unknown) => (tile === 'port' ? me : null),
+      coming = transport([], 'port'),
+      leaving = transport([], 'sea');
+
+    setUp({ cityOwner, options, unitsOn }).moved(
+      coming.ship,
+      new Move('sea', 'port')
+    );
+    setUp({ cityOwner, options, unitsOn }).moved(
+      leaving.ship,
+      new Move('port', 'sea')
+    );
+    expect(coming.stowed).to.deep.equal([]);
+    expect(leaving.stowed).to.deep.equal([]);
+  });
+
   it('unloads a disembarking unit and forgets its manifest, and a unit that moves off its transport', (): void => {
     const unloaded: unknown[] = [],
       ship = {

@@ -603,6 +603,18 @@ describe('destroyed', (): void => {
     expect(registry.unregistered).to.have.length(2);
   });
 
+  it('loses the cargo of a transport in port too, in a set that says so', (): void => {
+    const port = { terrain: () => ({}) },
+      ship = standIn({ tile: () => port }),
+      cargo = cargoUnit(new Stowed()),
+      registry = transports([{ unit: () => cargo, transport: () => ship }]);
+
+    loseCargo(registry as any, () => true)(ship, null);
+
+    expect((cargo as any).lost).to.eql([null]);
+    expect(registry.unregistered).to.have.length(1);
+  });
+
   it('takes cargo destroyed on its own off its transport', (): void => {
     const ship = standIn(),
       cargo = cargoUnit(new Stowed()),
